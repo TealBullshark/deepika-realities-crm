@@ -34,6 +34,7 @@ const ALLOWED_EMAILS = new Set(
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean)
 );
+const SHARED_WORKSPACE_ID = String(process.env.SHARED_WORKSPACE_ID || '').trim();
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -616,8 +617,8 @@ async function handleApi(req, res, parsedUrl) {
         });
       }
     }
-    ownerId = decoded.uid;
     await fsStore.ensureUserProfile(decoded);
+    ownerId = (SHARED_WORKSPACE_ID && ALLOWED_EMAILS.size > 0) ? SHARED_WORKSPACE_ID : decoded.uid;
     store = await fsStore.loadWorkspace(ownerId, decoded);
     beforeSnapshot = JSON.parse(JSON.stringify(store));
   } else {

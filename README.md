@@ -34,6 +34,7 @@ Deployed via Google Cloud Run (`asia-southeast1`, `--no-build --base-image=nodej
 - Data blueprint: `firebase-blueprint.json`
 - Client config: `firebase-applet-config.json`
 - Access control: Set the `ALLOWED_EMAILS` env var (comma-separated Google emails) on Cloud Run to restrict sign-in to approved accounts.
+- Shared team workspace: Set `SHARED_WORKSPACE_ID` (together with `ALLOWED_EMAILS`) so all approved accounts view and edit the exact same leads, reminders, properties, and webhook inbox.
 
 ## Mobile & Play Store (Android)
 See [PLAY_STORE_GUIDE.md](PLAY_STORE_GUIDE.md) for rebuilding the installable `.apk` and signed Google Play Store `.aab` bundle with Capacitor.
