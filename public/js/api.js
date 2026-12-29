@@ -112,15 +112,31 @@ export function buildWaLink(phone, text = '') {
   return `https://wa.me/${clean}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }
 
+let __tokenProvider = null;
+const API_BASE = typeof window !== 'undefined' && window.__DEEPIKA_API_BASE__ ? String(window.__DEEPIKA_API_BASE__).replace(/\/$/, '') : '';
+
+export function setAuthTokenProvider(fn) {
+  __tokenProvider = fn;
+}
+
+export function apiUrl(path) {
+  return path.startsWith('/api/') ? `${API_BASE}${path}` : path;
+}
+
 export async function api(url, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (__tokenProvider && url.startsWith('/api/') && url !== '/api/firebase-config') {
+    const token = await __tokenProvider().catch(() => null);
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
   const opts = {
     method: options.method || 'GET',
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    headers,
   };
   if (options.body !== undefined) {
     opts.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
   }
-  const res = await fetch(url, opts);
+  const res = await fetch(apiUrl(url), opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);

@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated agent profile for Deepika Realities CRM.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 320 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 2048 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "displayName", "createdAt"]
+    },
+    "Workspace": {
+      "title": "Workspace Config",
+      "description": "Per-owner CRM configuration, questionnaire flow, templates, webhook logs, and daily quote cache.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "agent": { "type": "object" },
+        "meta": { "type": "object" },
+        "whatsapp": { "type": "object" },
+        "questionnaire": { "type": "object" },
+        "templates": { "type": "array" },
+        "webhookLogs": { "type": "array" },
+        "dailyQuote": { "type": "object" },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "agent", "questionnaire", "createdAt"]
+    },
+    "Lead": {
+      "title": "Real Estate Lead",
+      "description": "Lead captured from Facebook Lead Ads, Instagram, WhatsApp, CSV, or manual entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 320 },
+        "source": { "type": "string", "maxLength": 32 },
+        "campaign": { "type": "string", "maxLength": 200 },
+        "adName": { "type": "string", "maxLength": 200 },
+        "stage": { "type": "string", "maxLength": 40 },
+        "tier": { "type": "string", "maxLength": 40 },
+        "score": { "type": "number" },
+        "budgetLabel": { "type": "string", "maxLength": 80 },
+        "budgetMaxLakhs": { "type": "number" },
+        "propertyType": { "type": "string", "maxLength": 80 },
+        "preferredLocation": { "type": "string", "maxLength": 120 },
+        "timeline": { "type": "string", "maxLength": 80 },
+        "financing": { "type": "string", "maxLength": 120 },
+        "propertyInterestId": { "type": "string", "maxLength": 128 },
+        "externalSenderId": { "type": "string", "maxLength": 128 },
+        "tags": { "type": "array" },
+        "unreadCount": { "type": "number" },
+        "answers": { "type": "object" },
+        "messages": { "type": "array" },
+        "notes": { "type": "array" },
+        "lastContactAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "id", "name", "source", "stage", "tier", "score", "createdAt"]
+    },
+    "Reminder": {
+      "title": "Follow-up Reminder",
+      "description": "Scheduled callback, WhatsApp follow-up, or site visit linked to a lead.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "id": { "type": "string", "maxLength": 128 },
+        "leadId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 240 },
+        "type": { "type": "string", "maxLength": 40 },
+        "priority": { "type": "string", "maxLength": 20 },
+        "dueAt": { "type": "string", "maxLength": 64 },
+        "note": { "type": "string", "maxLength": 2000 },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "id", "title", "dueAt", "completed", "createdAt"]
+    },
+    "Property": {
+      "title": "Property Listing",
+      "description": "Real estate listing with uploaded photos and matching metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "type": { "type": "string", "maxLength": 80 },
+        "config": { "type": "string", "maxLength": 120 },
+        "location": { "type": "string", "maxLength": 120 },
+        "zone": { "type": "string", "maxLength": 60 },
+        "priceLakhs": { "type": "number" },
+        "priceDisplay": { "type": "string", "maxLength": 40 },
+        "areaSqft": { "type": "string", "maxLength": 60 },
+        "reraId": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "maxLength": 40 },
+        "unitsLeft": { "type": "number" },
+        "possession": { "type": "string", "maxLength": 80 },
+        "image": { "type": "string", "maxLength": 300000 },
+        "images": { "type": "array" },
+        "highlights": { "type": "array" },
+        "brochureUrl": { "type": "string", "maxLength": 2048 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "id", "title", "priceLakhs", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Owner-only authenticated user profile"
+    },
+    "/workspaces/{ownerId}": {
+      "schema": "Workspace",
+      "description": "Owner-only CRM settings, questionnaire, templates, webhook logs, daily quote"
+    },
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Owner-only real estate leads"
+    },
+    "/reminders/{remId}": {
+      "schema": "Reminder",
+      "description": "Owner-only follow-up reminders"
+    },
+    "/properties/{propId}": {
+      "schema": "Property",
+      "description": "Owner-only property listings"
+    },
+    "/webhook_routing/{routeId}": {
+      "schema": "Workspace",
+      "description": "Server-only Meta/WhatsApp webhook routing document (denied to clients)"
+    }
+  }
+}

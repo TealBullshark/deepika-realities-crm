@@ -1,0 +1,233 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection /users/{userId} -> uid (string, immutable), email (string), displayName (string), photoURL (optional string), createdAt (string, immutable)
+//   Collection /workspaces/{ownerId} -> ownerId (string, immutable), agent (map), meta (map), whatsapp (map), questionnaire (map), templates (list), webhookLogs (list), dailyQuote (optional map), seeded (bool), createdAt (string, immutable), updatedAt (string)
+//   Collection /leads/{leadId} -> ownerId (string, immutable), id (string, immutable), name (string), phone (string), email (string), source (string), campaign (string), adName (string), stage (string), tier (string), score (number 0..100), budgetLabel (string), budgetMaxLakhs (number), propertyType (string), preferredLocation (string), timeline (string), financing (string), propertyInterestId (string|null), externalSenderId (string), tags (list), unreadCount (number), answers (map), messages (list), notes (list), lastContactAt (string), createdAt (string, immutable)
+//   Collection /reminders/{remId} -> ownerId (string, immutable), id (string, immutable), leadId (string|null), title (string), type (string), priority (string), dueAt (string), note (string), completed (bool), createdAt (string, immutable)
+//   Collection /properties/{propId} -> ownerId (string, immutable), id (string, immutable), title (string), type (string), config (string), location (string), zone (string), priceLakhs (number), priceDisplay (string), areaSqft (string), reraId (string), status (string), unitsLeft (number), possession (string), image (string), images (list), highlights (list), brochureUrl (string), createdAt (string, immutable)
+//   Collection /webhook_routing/{routeId} -> server-only (firebase-admin SDK only; all client access denied)
+//
+// Access Matrix:
+//   /users/{userId}: get/list/delete: owner only; create/update: owner only + isValidUser
+//   /workspaces/{ownerId}: get/list/delete: owner only; create/update: owner only + isValidWorkspace
+//   /leads/{leadId}: get/list/delete: owner only (resource.data.ownerId == request.auth.uid); create/update: owner only + isValidLead
+//   /reminders/{remId}: get/list/delete: owner only; create/update: owner only + isValidReminder
+//   /properties/{propId}: get/list/delete: owner only; create/update: owner only + isValidProperty
+//   /webhook_routing/{routeId}: denied to all clients (Admin SDK backend only)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 320
+        && (email == '' || email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$"));
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'email', 'displayName', 'createdAt'])
+        && hasOnlyAllowedFields(['uid', 'email', 'displayName', 'photoURL', 'createdAt'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && isValidEmail(data.email)
+        && data.displayName is string && data.displayName.size() <= 120
+        && isOptionalString(data, 'photoURL', 2048)
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidWorkspace(data) {
+      return hasRequiredFields(['ownerId', 'agent', 'questionnaire', 'createdAt'])
+        && hasOnlyAllowedFields([
+          'ownerId', 'agent', 'meta', 'whatsapp', 'questionnaire',
+          'templates', 'webhookLogs', 'dailyQuote', 'seeded', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.agent is map && data.agent.keys().size() <= 15
+        && (!('meta' in data) || (data.meta is map && data.meta.keys().size() <= 20))
+        && (!('whatsapp' in data) || (data.whatsapp is map && data.whatsapp.keys().size() <= 20))
+        && data.questionnaire is map && data.questionnaire.keys().size() <= 20
+        && (!('templates' in data) || (data.templates is list && data.templates.size() <= 50))
+        && (!('webhookLogs' in data) || (data.webhookLogs is list && data.webhookLogs.size() <= 100))
+        && (!('dailyQuote' in data) || data.dailyQuote == null || (data.dailyQuote is map && data.dailyQuote.keys().size() <= 10))
+        && (!('seeded' in data) || data.seeded is bool)
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && isOptionalString(data, 'updatedAt', 64);
+    }
+
+    function isValidLead(data) {
+      return hasRequiredFields(['ownerId', 'id', 'name', 'source', 'stage', 'tier', 'score', 'createdAt'])
+        && hasOnlyAllowedFields([
+          'ownerId', 'id', 'name', 'phone', 'email', 'source', 'campaign', 'adName',
+          'stage', 'tier', 'score', 'budgetLabel', 'budgetMaxLakhs', 'propertyType',
+          'preferredLocation', 'timeline', 'financing', 'propertyInterestId',
+          'externalSenderId', 'tags', 'unreadCount', 'answers', 'messages', 'notes',
+          'lastContactAt', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 160
+        && isOptionalString(data, 'phone', 40)
+        && (!('email' in data) || isValidEmail(data.email))
+        && data.source in ['facebook', 'instagram', 'whatsapp', 'manual']
+        && isOptionalString(data, 'campaign', 200)
+        && isOptionalString(data, 'adName', 200)
+        && data.stage in ['new', 'questionnaire_sent', 'hot', 'warm', 'site_visit', 'negotiation', 'closed_won', 'not_interested']
+        && data.tier in ['pending', 'hot', 'warm', 'not_interested']
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && isOptionalString(data, 'budgetLabel', 80)
+        && isOptionalNumber(data, 'budgetMaxLakhs', 0, 1000000)
+        && isOptionalString(data, 'propertyType', 80)
+        && isOptionalString(data, 'preferredLocation', 120)
+        && isOptionalString(data, 'timeline', 80)
+        && isOptionalString(data, 'financing', 120)
+        && isOptionalString(data, 'propertyInterestId', 128)
+        && isOptionalString(data, 'externalSenderId', 128)
+        && (!('tags' in data) || (data.tags is list && data.tags.size() <= 30))
+        && isOptionalNumber(data, 'unreadCount', 0, 10000)
+        && (!('answers' in data) || (data.answers is map && data.answers.keys().size() <= 40))
+        && (!('messages' in data) || (data.messages is list && data.messages.size() <= 300))
+        && (!('notes' in data) || (data.notes is list && data.notes.size() <= 200))
+        && isOptionalString(data, 'lastContactAt', 64)
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidReminder(data) {
+      return hasRequiredFields(['ownerId', 'id', 'title', 'dueAt', 'completed', 'createdAt'])
+        && hasOnlyAllowedFields([
+          'ownerId', 'id', 'leadId', 'title', 'type', 'priority',
+          'dueAt', 'note', 'completed', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && isOptionalString(data, 'leadId', 128)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 240
+        && isOptionalString(data, 'type', 40)
+        && isOptionalString(data, 'priority', 20)
+        && data.dueAt is string && data.dueAt.size() <= 64
+        && isOptionalString(data, 'note', 2000)
+        && data.completed is bool
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidProperty(data) {
+      return hasRequiredFields(['ownerId', 'id', 'title', 'priceLakhs', 'createdAt'])
+        && hasOnlyAllowedFields([
+          'ownerId', 'id', 'title', 'type', 'config', 'location', 'zone',
+          'priceLakhs', 'priceDisplay', 'areaSqft', 'reraId', 'status',
+          'unitsLeft', 'possession', 'image', 'images', 'highlights',
+          'brochureUrl', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && isOptionalString(data, 'type', 80)
+        && isOptionalString(data, 'config', 120)
+        && isOptionalString(data, 'location', 120)
+        && isOptionalString(data, 'zone', 60)
+        && data.priceLakhs is number && data.priceLakhs >= 0 && data.priceLakhs <= 10000000
+        && isOptionalString(data, 'priceDisplay', 40)
+        && isOptionalString(data, 'areaSqft', 60)
+        && isOptionalString(data, 'reraId', 120)
+        && isOptionalString(data, 'status', 40)
+        && isOptionalNumber(data, 'unitsLeft', 0, 100000)
+        && isOptionalString(data, 'possession', 80)
+        && isOptionalString(data, 'image', 300000)
+        && (!('images' in data) || (data.images is list && data.images.size() <= 8))
+        && (!('highlights' in data) || (data.highlights is list && data.highlights.size() <= 20))
+        && isOptionalString(data, 'brochureUrl', 2048)
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    match /users/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && isValidUser(request.resource.data);
+      allow update: if isOwner(userId)
+        && isValidUser(request.resource.data)
+        && areImmutableFieldsUnchanged(['uid', 'createdAt']);
+    }
+
+    match /workspaces/{ownerId} {
+      allow get, delete: if isOwner(ownerId);
+      allow list: if isOwner(ownerId);
+      allow create: if isOwner(ownerId)
+        && request.resource.data.ownerId == ownerId
+        && isValidWorkspace(request.resource.data);
+      allow update: if isOwner(ownerId)
+        && isValidWorkspace(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
+    }
+
+    match /leads/{leadId} {
+      allow get: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidLead(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidLead(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'id', 'createdAt']);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /reminders/{remId} {
+      allow get: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidReminder(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidReminder(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'id', 'createdAt']);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /properties/{propId} {
+      allow get: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidProperty(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidProperty(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'id', 'createdAt']);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /webhook_routing/{routeId} {
+      allow read, write: if false;
+    }
+  }
+}

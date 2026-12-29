@@ -201,7 +201,7 @@ export function openNewReminderModal(app, defaultLeadId = '') {
   );
 }
 
-function compressImageFile(file, maxDim = 1024, quality = 0.78) {
+function compressImageFile(file, maxDim = 768, quality = 0.68) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Could not read image file'));

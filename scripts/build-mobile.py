@@ -42,7 +42,7 @@ def wrap_module(code: str, mod_name: str, exports_list: list[str], imports_code:
 js_dir = ROOT / 'public/js'
 parts = ["const __MODS = {};\n"]
 parts.append(wrap_module((js_dir / 'api.js').read_text('utf-8'), 'api',
-    ['STAGES','STAGE_MAP','TIER_LABEL','CHANNELS','esc','formatINRFromLakhs','relativeTime','formatDateTime','toLocalDatetimeInput','channelBadge','tierBadge','scorePill','buildWaLink','api','parseCsv']))
+    ['STAGES','STAGE_MAP','TIER_LABEL','CHANNELS','esc','formatINRFromLakhs','relativeTime','formatDateTime','toLocalDatetimeInput','channelBadge','tierBadge','scorePill','buildWaLink','setAuthTokenProvider','apiUrl','api','parseCsv']))
 parts.append(wrap_module((js_dir / 'components/modals.js').read_text('utf-8'), 'modals',
     ['showToast','closeModal','openModal','openNewLeadModal','openNewReminderModal','openNewPropertyModal','openPhotoGalleryModal','openSimulateMetaLeadModal'],
     "const { api, esc, toLocalDatetimeInput, STAGES } = __MODS.api;"))
@@ -51,7 +51,7 @@ parts.append(wrap_module((js_dir / 'components/leadDrawer.js').read_text('utf-8'
     "const { api, esc, STAGES, channelBadge, tierBadge, scorePill, relativeTime, formatDateTime, buildWaLink } = __MODS.api;\nconst { showToast, openNewReminderModal } = __MODS.modals;"))
 parts.append(wrap_module((js_dir / 'views/today.js').read_text('utf-8'), 'today',
     ['renderToday'],
-    "const { esc, formatINRFromLakhs, relativeTime, formatDateTime, channelBadge, tierBadge, scorePill, buildWaLink } = __MODS.api;\nconst { openNewReminderModal, openSimulateMetaLeadModal } = __MODS.modals;"))
+    "const { api, esc, formatINRFromLakhs, relativeTime, formatDateTime, channelBadge, tierBadge, scorePill, buildWaLink } = __MODS.api;\nconst { openNewReminderModal, openSimulateMetaLeadModal } = __MODS.modals;"))
 parts.append(wrap_module((js_dir / 'views/pipeline.js').read_text('utf-8'), 'pipeline',
     ['renderPipeline'],
     "const { api, esc, STAGES, STAGE_MAP, channelBadge, tierBadge, scorePill, relativeTime } = __MODS.api;\nconst { showToast } = __MODS.modals;"))
@@ -72,7 +72,7 @@ parts.append(wrap_module((js_dir / 'views/integrations.js').read_text('utf-8'), 
     "const { api, esc, formatDateTime, parseCsv, CHANNELS } = __MODS.api;\nconst { showToast, openSimulateMetaLeadModal } = __MODS.modals;"))
 parts.append(wrap_module((js_dir / 'app.js').read_text('utf-8'), 'app',
     ['app'],
-    """const { api, esc, channelBadge, scorePill } = __MODS.api;
+    """const { api, apiUrl, setAuthTokenProvider, esc, channelBadge, scorePill } = __MODS.api;
 const { openNewLeadModal, openSimulateMetaLeadModal, showToast } = __MODS.modals;
 const { openLeadDrawer } = __MODS.leadDrawer;
 const { renderToday } = __MODS.today;
@@ -281,6 +281,9 @@ shim = r"""
     const body = opts.body ? (typeof opts.body === 'string' ? JSON.parse(opts.body) : opts.body) : {};
     const st = load();
 
+    if (method === 'GET' && u === '/api/firebase-config') {
+      return jsonRes({ enabled: false, config: null });
+    }
     if (method === 'GET' && u === '/api/bootstrap') {
       return jsonRes({ stats: computeStats(st), leads: st.leads, reminders: st.reminders, properties: st.properties, questionnaire: st.questionnaire, templates: st.templates, config: sanitizeConfig(st.config), webhookLogs: st.webhookLogs });
     }

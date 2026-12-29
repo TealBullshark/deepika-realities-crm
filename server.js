@@ -8,11 +8,12 @@ const { URL } = require('url');
 const {
   uid,
   loadStore,
-  saveStore,
-  resetStore,
+  saveStore: localSaveStore,
+  resetStore: localResetStore,
   sanitizeConfig,
   addWebhookLog,
 } = require('./lib/store');
+const fsStore = require('./lib/firestoreStore');
 const {
   evaluateQuestionnaire,
   buildWhatsAppQuestionnaireText,
@@ -48,6 +49,9 @@ function sendJson(res, status, data) {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(body),
     'Cache-Control': 'no-store',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
   });
   res.end(body);
 }
@@ -56,6 +60,7 @@ function sendText(res, status, text, contentType = 'text/plain; charset=utf-8') 
   res.writeHead(status, {
     'Content-Type': contentType,
     'Content-Length': Buffer.byteLength(text),
+    'Access-Control-Allow-Origin': '*',
   });
   res.end(text);
 }
@@ -535,7 +540,74 @@ async function processIncomingWebhook(store, payload, defaultChannel) {
 async function handleApi(req, res, parsedUrl) {
   const method = req.method;
   const pathname = parsedUrl.pathname;
-  const store = loadStore();
+
+  if (method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+    });
+    return res.end();
+  }
+
+  // --- Public Firebase Web Client Config (no secrets) ---
+  if (method === 'GET' && pathname === '/api/firebase-config') {
+    return sendJson(res, 200, {
+      enabled: fsStore.USE_FIRESTORE,
+      config: fsStore.getFirebaseClientConfig(),
+    });
+  }
+
+  // --- Public Daily Motivational Quote (cached globally when Firestore is active) ---
+  const isQuoteReq = method === 'GET' && pathname === '/api/quote/daily';
+  const isWebhookReq =
+    (method === 'GET' || method === 'POST') &&
+    (pathname === '/api/webhooks/meta' || pathname === '/api/webhooks/whatsapp');
+
+  let store;
+  let ownerId = null;
+  let beforeSnapshot = null;
+
+  const saveStore = async (data = store) => {
+    if (fsStore.USE_FIRESTORE && ownerId) {
+      await fsStore.persistWorkspaceDiff(ownerId, beforeSnapshot, data);
+      beforeSnapshot = JSON.parse(JSON.stringify(data));
+    } else if (!fsStore.USE_FIRESTORE) {
+      localSaveStore(data);
+    }
+  };
+
+  if (isQuoteReq) {
+    if (fsStore.USE_FIRESTORE) {
+      const existing = await fsStore.getGlobalDailyQuote();
+      store = { dailyQuote: existing };
+    } else {
+      store = loadStore();
+    }
+  } else if (isWebhookReq) {
+    if (fsStore.USE_FIRESTORE) {
+      const routing = await fsStore.getWebhookRoutingOwner();
+      if (!routing || !routing.ownerId) {
+        return sendJson(res, 404, { error: 'No CRM workspace configured for webhooks yet. Sign in to the CRM first.' });
+      }
+      ownerId = routing.ownerId;
+      store = await fsStore.loadWorkspace(ownerId);
+      beforeSnapshot = JSON.parse(JSON.stringify(store));
+    } else {
+      store = loadStore();
+    }
+  } else if (fsStore.USE_FIRESTORE) {
+    const decoded = await fsStore.verifyBearerToken(req);
+    if (!decoded) {
+      return sendJson(res, 401, { error: 'Authentication required. Please sign in with Google.' });
+    }
+    ownerId = decoded.uid;
+    await fsStore.ensureUserProfile(decoded);
+    store = await fsStore.loadWorkspace(ownerId, decoded);
+    beforeSnapshot = JSON.parse(JSON.stringify(store));
+  } else {
+    store = loadStore();
+  }
 
   // --- Meta & WhatsApp Webhook Verification (GET) ---
   if (
@@ -570,7 +642,7 @@ async function handleApi(req, res, parsedUrl) {
 
     const defaultChannel = pathname.endsWith('/whatsapp') ? 'whatsapp' : 'facebook';
     const results = await processIncomingWebhook(store, payload, defaultChannel);
-    saveStore(store);
+    await saveStore(store);
     return sendJson(res, 200, { ok: true, processed: results.length, results });
   }
 
@@ -685,7 +757,11 @@ async function handleApi(req, res, parsedUrl) {
     }
 
     store.dailyQuote = chosen;
-    saveStore(store);
+    if (fsStore.USE_FIRESTORE && isQuoteReq) {
+      await fsStore.saveGlobalDailyQuote(chosen);
+    } else {
+      await saveStore(store);
+    }
     return sendJson(res, 200, { quote: chosen });
   }
 
@@ -761,7 +837,7 @@ async function handleApi(req, res, parsedUrl) {
     }
 
     store.leads.unshift(lead);
-    saveStore(store);
+    await saveStore(store);
     return sendJson(res, 201, { lead, stats: computeStats(store) });
   }
 
@@ -812,14 +888,14 @@ async function handleApi(req, res, parsedUrl) {
       if (body.stage === 'not_interested' && lead.tier !== 'not_interested') {
         lead.tier = 'not_interested';
       }
-      saveStore(store);
+      await saveStore(store);
       return sendJson(res, 200, { lead, stats: computeStats(store) });
     }
 
     if (subAction === '' && method === 'DELETE') {
       store.leads = store.leads.filter((l) => l.id !== leadId);
       store.reminders = store.reminders.filter((r) => r.leadId !== leadId);
-      saveStore(store);
+      await saveStore(store);
       return sendJson(res, 200, { ok: true, stats: computeStats(store) });
     }
 
@@ -863,7 +939,7 @@ async function handleApi(req, res, parsedUrl) {
       } else {
         lead.unreadCount = (lead.unreadCount || 0) + 1;
       }
-      saveStore(store);
+      await saveStore(store);
       return sendJson(res, 201, { message: msg, lead, stats: computeStats(store) });
     }
 
@@ -877,7 +953,7 @@ async function handleApi(req, res, parsedUrl) {
       };
       lead.notes = lead.notes || [];
       lead.notes.unshift(note);
-      saveStore(store);
+      await saveStore(store);
       return sendJson(res, 201, { note, lead });
     }
 
@@ -912,7 +988,7 @@ async function handleApi(req, res, parsedUrl) {
       const waLink = cleanPhone
         ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(qText)}`
         : '';
-      saveStore(store);
+      await saveStore(store);
       return sendJson(res, 200, { message: msg, lead, waLink, deliveryMode: delivery.mode, stats: computeStats(store) });
     }
 
@@ -923,7 +999,7 @@ async function handleApi(req, res, parsedUrl) {
         autoCreateReminder: body.autoCreateReminder !== false,
         logMessage: body.logMessage !== false,
       });
-      saveStore(store);
+      await saveStore(store);
       return sendJson(res, 200, {
         lead,
         evaluation: result,
@@ -948,7 +1024,7 @@ async function handleApi(req, res, parsedUrl) {
       ...store.questionnaire,
       ...body,
     };
-    saveStore(store);
+    await saveStore(store);
     return sendJson(res, 200, { questionnaire: store.questionnaire });
   }
 
@@ -974,7 +1050,7 @@ async function handleApi(req, res, parsedUrl) {
       createdAt: new Date().toISOString(),
     };
     store.reminders.unshift(rem);
-    saveStore(store);
+    await saveStore(store);
     return sendJson(res, 201, { reminder: rem, stats: computeStats(store) });
   }
 
@@ -997,13 +1073,13 @@ async function handleApi(req, res, parsedUrl) {
         const base = Math.max(Date.now(), new Date(rem.dueAt).getTime());
         rem.dueAt = new Date(base + Number(body.snoozeHours) * 3600 * 1000).toISOString();
       }
-      saveStore(store);
+      await saveStore(store);
       return sendJson(res, 200, { reminder: rem, stats: computeStats(store) });
     }
 
     if (method === 'DELETE') {
       store.reminders = store.reminders.filter((r) => r.id !== remId);
-      saveStore(store);
+      await saveStore(store);
       return sendJson(res, 200, { ok: true, stats: computeStats(store) });
     }
   }
@@ -1019,6 +1095,7 @@ async function handleApi(req, res, parsedUrl) {
     res.writeHead(200, {
       'Content-Type': 'text/calendar; charset=utf-8',
       'Content-Disposition': 'attachment; filename="deepika-realities-reminders.ics"',
+      'Access-Control-Allow-Origin': '*',
     });
     return res.end(ics);
   }
@@ -1066,7 +1143,7 @@ async function handleApi(req, res, parsedUrl) {
       brochureUrl: body.brochureUrl || '',
     };
     store.properties.unshift(prop);
-    saveStore(store);
+    await saveStore(store);
     return sendJson(res, 201, { property: prop });
   }
 
@@ -1074,7 +1151,7 @@ async function handleApi(req, res, parsedUrl) {
   if (propMatch && method === 'DELETE') {
     const propId = decodeURIComponent(propMatch[1]);
     store.properties = store.properties.filter((p) => p.id !== propId);
-    saveStore(store);
+    await saveStore(store);
     return sendJson(res, 200, { ok: true });
   }
 
@@ -1116,7 +1193,7 @@ async function handleApi(req, res, parsedUrl) {
       if (w.accessToken) store.config.whatsapp.accessToken = String(w.accessToken).trim();
       if (w.connected !== undefined) store.config.whatsapp.connected = Boolean(w.connected);
     }
-    saveStore(store);
+    await saveStore(store);
     return sendJson(res, 200, { config: sanitizeConfig(store.config) });
   }
 
@@ -1126,6 +1203,7 @@ async function handleApi(req, res, parsedUrl) {
     res.writeHead(200, {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': 'attachment; filename="deepika-realities-leads.csv"',
+      'Access-Control-Allow-Origin': '*',
     });
     return res.end(csv);
   }
@@ -1134,6 +1212,7 @@ async function handleApi(req, res, parsedUrl) {
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Disposition': 'attachment; filename="deepika-realities-backup.json"',
+      'Access-Control-Allow-Origin': '*',
     });
     return res.end(
       JSON.stringify(
@@ -1198,13 +1277,15 @@ async function handleApi(req, res, parsedUrl) {
       store.leads.unshift(lead);
       imported++;
     }
-    saveStore(store);
+    await saveStore(store);
     return sendJson(res, 200, { imported, stats: computeStats(store) });
   }
 
   // --- Demo Reset ---
   if (method === 'POST' && pathname === '/api/reset-demo') {
-    const fresh = resetStore();
+    const fresh = fsStore.USE_FIRESTORE && ownerId
+      ? await fsStore.resetWorkspaceInFirestore(ownerId)
+      : localResetStore();
     return sendJson(res, 200, {
       ok: true,
       stats: computeStats(fresh),
@@ -1265,9 +1346,12 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-// Initialize store eagerly on startup
-loadStore();
+if (fsStore.USE_FIRESTORE) {
+  fsStore.initAdmin();
+} else {
+  loadStore();
+}
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Deepika Realities CRM running on http://localhost:${PORT}`);
+  console.log(`Deepika Realities CRM running on http://localhost:${PORT} (storage: ${fsStore.USE_FIRESTORE ? 'Firestore + Firebase Auth' : 'local JSON'})`);
 });

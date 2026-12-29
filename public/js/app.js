@@ -1,4 +1,4 @@
-import { api, esc, channelBadge, scorePill } from './api.js';
+import { api, apiUrl, setAuthTokenProvider, esc, channelBadge, scorePill } from './api.js';
 import { openNewLeadModal, openSimulateMetaLeadModal, showToast } from './components/modals.js';
 import { openLeadDrawer } from './components/leadDrawer.js';
 import { renderToday } from './views/today.js';
@@ -21,6 +21,9 @@ const ROUTE_META = {
 
 const app = {
   route: 'today',
+  authEnabled: false,
+  firebaseAuth: null,
+  currentUser: null,
   state: {
     stats: {},
     leads: [],
@@ -37,6 +40,161 @@ const app = {
 
   async init() {
     this.bindGlobalEvents();
+    this.bindAuthenticatedDownloads();
+
+    // Check if backend has Firebase Auth + Firestore enabled
+    let fbInfo = { enabled: false };
+    try {
+      const res = await fetch(apiUrl('/api/firebase-config'));
+      if (res.ok) fbInfo = await res.json();
+    } catch {
+      fbInfo = { enabled: false };
+    }
+
+    if (fbInfo.enabled && fbInfo.config) {
+      await this.initFirebaseAuth(fbInfo.config);
+      return;
+    }
+
+    await this.bootWorkspace();
+  },
+
+  async initFirebaseAuth(config) {
+    // Normalize 127.0.0.1 to localhost before Firebase Auth signInWithPopup
+    const standaloneUrl = new URL(window.location.href);
+    if (standaloneUrl.hostname === '127.0.0.1') {
+      standaloneUrl.hostname = 'localhost';
+      window.location.replace(standaloneUrl.toString());
+      return;
+    }
+
+    this.authEnabled = true;
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js');
+    const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } =
+      await import('https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js');
+
+    const fbApp = initializeApp(config);
+    const auth = getAuth(fbApp);
+    this.firebaseAuth = auth;
+
+    setAuthTokenProvider(async () => {
+      if (!auth.currentUser) return null;
+      return await auth.currentUser.getIdToken();
+    });
+
+    const signOutBtn = document.getElementById('btn-sign-out');
+    if (signOutBtn) {
+      signOutBtn.hidden = false;
+      signOutBtn.onclick = async () => {
+        await signOut(auth);
+        showToast('Signed out');
+      };
+    }
+
+    let booted = false;
+    onAuthStateChanged(auth, async (user) => {
+      this.currentUser = user;
+      if (user) {
+        this.hideAuthScreen();
+        if (!booted) {
+          booted = true;
+          await this.bootWorkspace();
+        }
+      } else {
+        booted = false;
+        this.showAuthScreen(auth, GoogleAuthProvider, signInWithPopup, standaloneUrl.toString());
+      }
+    });
+  },
+
+  showAuthScreen(auth, GoogleAuthProvider, signInWithPopup, openUrl) {
+    let el = document.getElementById('auth-screen');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'auth-screen';
+      el.className = 'auth-screen';
+      document.body.appendChild(el);
+    }
+    const isEmbedded = window.self !== window.top;
+    el.hidden = false;
+    el.innerHTML = `
+      <div class="auth-card">
+        <div class="auth-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5" />
+            <path d="M5 9.5V20h14V9.5" />
+            <path d="M9.5 20v-6h5v6" />
+          </svg>
+        </div>
+        <h1 class="auth-title">Deepika Realities</h1>
+        <p class="auth-sub">Sign in with Google to access your cloud-synced leads, WhatsApp questionnaire, reminders, and properties.</p>
+        <button class="btn btn-primary auth-btn" id="btn-google-signin" type="button">
+          <svg viewBox="0 0 24 24" style="width:18px;height:18px;" fill="currentColor"><path d="M21.8 10.2h-9.8v3.9h5.6c-.2 1.3-1 2.4-2.1 3.1v2.6h3.4c2-1.8 3.1-4.5 3.1-7.7 0-.6-.1-1.3-.2-1.9z"/><path d="M12 22c2.9 0 5.3-1 7-2.6l-3.4-2.6c-1 .7-2.2 1-3.6 1-2.8 0-5.1-1.9-5.9-4.4H2.6v2.7C4.3 19.6 7.9 22 12 22z"/><path d="M6.1 13.4c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9V6.9H2.6C1.9 8.3 1.5 9.8 1.5 11.5s.4 3.2 1.1 4.6l3.5-2.7z"/><path d="M12 5.2c1.6 0 3 .5 4.1 1.6l3-3C17.3 2.1 14.9 1 12 1 7.9 1 4.3 3.4 2.6 6.9l3.5 2.7C6.9 7.1 9.2 5.2 12 5.2z"/></svg>
+          <span>Sign in with Google</span>
+        </button>
+        <div id="auth-error" class="auth-error" hidden></div>
+        ${isEmbedded ? `<a class="auth-open-link" href="${esc(openUrl)}" target="_blank" rel="noopener noreferrer">Open in Browser to Sign In ↗</a>` : ''}
+      </div>
+    `;
+    const btn = el.querySelector('#btn-google-signin');
+    const errBox = el.querySelector('#auth-error');
+    btn.onclick = async () => {
+      errBox.hidden = true;
+      btn.disabled = true;
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      } catch (err) {
+        const code = err?.code || '';
+        const needsLink = [
+          'auth/popup-blocked',
+          'auth/popup-closed-by-user',
+          'auth/cancelled-popup-request',
+          'auth/unauthorized-domain',
+        ].includes(code);
+        errBox.hidden = false;
+        errBox.innerHTML = `${esc(err.message || 'Sign-in failed.')}${
+          needsLink
+            ? `<br><a class="auth-open-link" href="${esc(openUrl)}" target="_blank" rel="noopener noreferrer">Open in Browser to Sign In ↗</a>`
+            : ''
+        }`;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  },
+
+  hideAuthScreen() {
+    const el = document.getElementById('auth-screen');
+    if (el) el.hidden = true;
+  },
+
+  bindAuthenticatedDownloads() {
+    document.addEventListener('click', async (e) => {
+      if (!this.authEnabled) return;
+      const a = e.target.closest('a[href^="/api/export/"], a[href^="/api/reminders/export/"]');
+      if (!a) return;
+      e.preventDefault();
+      try {
+        const token = this.firebaseAuth?.currentUser ? await this.firebaseAuth.currentUser.getIdToken() : null;
+        const res = await fetch(apiUrl(a.getAttribute('href')), {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!res.ok) throw new Error('Download failed');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const tmp = document.createElement('a');
+        tmp.href = url;
+        tmp.download = a.getAttribute('download') || a.getAttribute('href').split('/').pop().split('?')[0];
+        document.body.appendChild(tmp);
+        tmp.click();
+        setTimeout(() => { URL.revokeObjectURL(url); tmp.remove(); }, 400);
+      } catch (err) {
+        showToast(err.message || 'Could not export file', 'error');
+      }
+    });
+  },
+
+  async bootWorkspace() {
     try {
       await this.refreshBootstrap();
       const initialRoute = window.location.hash.replace('#', '');
