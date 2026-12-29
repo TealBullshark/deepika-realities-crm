@@ -4,7 +4,7 @@ A responsive, PWA-ready real estate CRM connecting **Facebook Lead Ads**, **Inst
 
 - **Live HTTPS Web App (Cloud Run + Firebase Auth + Firestore)**: https://deepika-realities-crm-zjhntyfsmq-as.a.run.app *(also https://deepika-realities-crm-615842200490.asia-southeast1.run.app)*
 - **Offline Demo (GitHub Pages)**: https://tealbullshark.github.io/deepika-realities-crm/ *(`localStorage` only)*
-- **Download Android APK (`v1.0.0`)**: https://tealbullshark.github.io/deepika-realities-crm/Deepika-Realities.apk
+- **Download Android APK (`v1.1`, Cloud-connected)**: https://tealbullshark.github.io/deepika-realities-crm/Deepika-Realities.apk *(opens live Cloud Run CRM as a full-screen Trusted Web Activity with Google Sign-In & Firestore sync)*
 
 > **Note:** The Cloud Run link uses **Google Sign-In (Firebase Auth)** and **Cloud Firestore Enterprise** (`deepika-realities-db` in `asia-southeast1`) so all leads, reminders, questionnaires, and property photos persist across devices and browsers. It also supports **live incoming Facebook/Instagram/WhatsApp webhooks**. Sign in once on the live Cloud Run URL to initialize webhook routing before registering your callback URLs in Meta for Developers.
 

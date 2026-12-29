@@ -4,4 +4,6 @@
     <string name="title_activity_main">Deepika Realities</string>
     <string name="package_name">com.deepikarealities.crm</string>
     <string name="custom_url_scheme">com.deepikarealities.crm</string>
+    <string name="launch_url" translatable="false">https://deepika-realities-crm-zjhntyfsmq-as.a.run.app</string>
+    <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://deepika-realities-crm-zjhntyfsmq-as.a.run.app\" } }]</string>
 </resources>

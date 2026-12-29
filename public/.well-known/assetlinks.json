@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.deepikarealities.crm",
+      "sha256_cert_fingerprints": [
+        "99:E2:48:60:7C:CE:30:06:25:C9:51:4C:7B:B3:75:79:26:DA:D9:E7:85:1D:1E:9D:43:C6:DF:18:DD:F4:27:46"
+      ]
+    }
+  }
+]
