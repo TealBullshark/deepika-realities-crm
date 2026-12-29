@@ -1,9 +1,10 @@
 'use strict';
 
-const CACHE_NAME = 'deepika-realities-shell-v4';
+const CACHE_NAME = 'deepika-realities-shell-v5';
 const APP_SHELL = [
   '/',
   '/index.html',
+  '/favicon.ico',
   '/manifest.json',
   '/css/styles.css',
   '/js/app.js',
@@ -17,6 +18,8 @@ const APP_SHELL = [
   '/js/views/reminders.js',
   '/js/views/properties.js',
   '/js/views/integrations.js',
+  '/icons/favicon-16x16.png',
+  '/icons/favicon-32x32.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',

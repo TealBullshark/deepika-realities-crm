@@ -457,9 +457,16 @@ shim = r"""
 
 shim = shim.replace('__SEED__', json.dumps(store_data)).replace('__IMGS__', json.dumps(img_map))
 
+fav32_b64 = base64.b64encode((ROOT / 'public/icons/favicon-32x32.png').read_bytes()).decode('ascii')
+fav64_b64 = base64.b64encode((ROOT / 'public/icons/favicon-64x64.png').read_bytes()).decode('ascii')
 bundled = html.replace('<link rel="stylesheet" href="/css/styles.css" />', f'<style>\n{css}\n</style>')
 bundled = bundled.replace('<link rel="manifest" href="/manifest.json" />', '')
-bundled = bundled.replace('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />', '')
+bundled = re.sub(r'<link rel="(?:shortcut )?icon"[^>]*/>\s*', '', bundled)
+bundled = re.sub(
+    r'<link rel="apple-touch-icon"[^>]*/>',
+    f'<link rel="apple-touch-icon" href="data:image/png;base64,{fav64_b64}" />\n  <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,{fav32_b64}" />\n  <link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,{fav64_b64}" />',
+    bundled,
+)
 bundled = bundled.replace('<script type="module" src="/js/app.js"></script>', f'<script>\n{shim}\n{"".join(parts)}\n</script>')
 
 DOCS_DIR = ROOT / 'docs'
