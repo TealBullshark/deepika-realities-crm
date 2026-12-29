@@ -201,12 +201,26 @@ const app = {
       this.navigate(ROUTE_META[initialRoute] ? initialRoute : 'today');
       this.startReminderWatcher();
     } catch (err) {
+      const canSignOut = this.authEnabled && this.firebaseAuth;
       document.getElementById('view-container').innerHTML = `
         <div class="card card-pad" style="max-width:480px;margin:60px auto;text-align:center;">
-          <h3>Could not load CRM data</h3>
+          <h3>${err.message && err.message.toLowerCase().includes('not authorized') ? 'Access Restricted' : 'Could not load CRM data'}</h3>
           <p class="muted">${esc(err.message)}</p>
-          <button class="btn btn-primary" onclick="location.reload()">Retry</button>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
+            ${canSignOut ? `<button class="btn btn-primary" id="btn-error-signout" type="button">Switch Google Account</button>` : ''}
+            <button class="btn ${canSignOut ? 'btn-ghost' : 'btn-primary'}" onclick="location.reload()">Retry</button>
+          </div>
         </div>`;
+      if (canSignOut) {
+        const soBtn = document.getElementById('btn-error-signout');
+        if (soBtn) {
+          soBtn.onclick = async () => {
+            const topBtn = document.getElementById('btn-sign-out');
+            if (topBtn && topBtn.onclick) await topBtn.onclick();
+            else location.reload();
+          };
+        }
+      }
     }
   },
 

@@ -33,6 +33,7 @@ Deployed via Google Cloud Run (`asia-southeast1`, `--no-build --base-image=nodej
 - Security rules: `firestore.rules` (deployed to named database `deepika-realities-db`)
 - Data blueprint: `firebase-blueprint.json`
 - Client config: `firebase-applet-config.json`
+- Access control: Set the `ALLOWED_EMAILS` env var (comma-separated Google emails) on Cloud Run to restrict sign-in to approved accounts.
 
 ## Mobile & Play Store (Android)
 See [PLAY_STORE_GUIDE.md](PLAY_STORE_GUIDE.md) for rebuilding the installable `.apk` and signed Google Play Store `.aab` bundle with Capacitor.

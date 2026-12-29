@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'deepika-realities-shell-v3';
+const CACHE_NAME = 'deepika-realities-shell-v4';
 const APP_SHELL = [
   '/',
   '/index.html',

@@ -28,6 +28,12 @@ const {
 
 const PORT = Number(process.env.PORT || 3456);
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const ALLOWED_EMAILS = new Set(
+  String(process.env.ALLOWED_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -600,6 +606,15 @@ async function handleApi(req, res, parsedUrl) {
     const decoded = await fsStore.verifyBearerToken(req);
     if (!decoded) {
       return sendJson(res, 401, { error: 'Authentication required. Please sign in with Google.' });
+    }
+    if (ALLOWED_EMAILS.size > 0) {
+      const userEmail = String(decoded.email || '').trim().toLowerCase();
+      if (!decoded.email_verified || !ALLOWED_EMAILS.has(userEmail)) {
+        return sendJson(res, 403, {
+          error: 'Access denied. This Google account is not authorized to access Deepika Realities CRM.',
+          code: 'EMAIL_NOT_ALLOWED',
+        });
+      }
     }
     ownerId = decoded.uid;
     await fsStore.ensureUserProfile(decoded);
