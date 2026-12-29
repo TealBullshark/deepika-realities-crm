@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#18221F" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Deepika Realities" />
+  <title>Deepika Realities — Real Estate Lead &amp; Meta Pipeline</title>
+  <meta name="description" content="Deepika Realities real estate CRM connecting Facebook Lead Ads, Instagram DMs, and WhatsApp qualification questionnaires with automatic lead sorting and follow-up reminders." />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231B6B52'/%3E%3Cpath d='M7 15.5L16 8l9 7.5M9 14.5V24h14v-9.5M13.5 24v-5.5h5V24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- Mobile Sidebar Overlay -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5" />
+            <path d="M5 9.5V20h14V9.5" />
+            <path d="M9.5 20v-6h5v6" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Deepika</span>
+          <span class="brand-sub">Realities CRM</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <div class="nav-group-label">Workspace</div>
+        <button class="nav-item active" data-route="today" id="nav-today">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Today</span>
+          <span class="nav-badge nav-badge-alert" id="badge-today" hidden>0</span>
+        </button>
+        <button class="nav-item" data-route="pipeline" id="nav-pipeline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9.5" y="4" width="5" height="11" rx="1"/><rect x="16" y="4" width="5" height="14" rx="1"/></svg>
+          <span>Leads Pipeline</span>
+          <span class="nav-badge" id="badge-leads">0</span>
+        </button>
+        <button class="nav-item" data-route="inbox" id="nav-inbox">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span>Unified Inbox</span>
+          <span class="nav-badge nav-badge-wa" id="badge-inbox" hidden>0</span>
+        </button>
+        <button class="nav-item" data-route="reminders" id="nav-reminders">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Reminders</span>
+          <span class="nav-badge nav-badge-alert" id="badge-reminders" hidden>0</span>
+        </button>
+
+        <div class="nav-group-label">Qualification &amp; Stock</div>
+        <button class="nav-item" data-route="questionnaire" id="nav-questionnaire">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>WA Questionnaire</span>
+        </button>
+        <button class="nav-item" data-route="properties" id="nav-properties">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 10h1"/><path d="M14 10h1"/><path d="M9 14h1"/><path d="M14 14h1"/></svg>
+          <span>Properties</span>
+        </button>
+
+        <div class="nav-group-label">Connections</div>
+        <button class="nav-item" data-route="integrations" id="nav-integrations">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>Meta &amp; WhatsApp</span>
+          <span class="nav-dot-status" id="meta-status-dot" title="Integration status"></span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="channel-health">
+          <div class="channel-health-title">Connected Channels</div>
+          <div class="channel-pills" id="sidebar-channel-pills">
+            <span class="ch-mini" data-ch="fb"><i class="dot"></i>FB</span>
+            <span class="ch-mini" data-ch="ig"><i class="dot"></i>IG</span>
+            <span class="ch-mini" data-ch="wa"><i class="dot"></i>WA</span>
+          </div>
+        </div>
+        <div class="agent-card">
+          <div class="agent-avatar" id="sidebar-agent-avatar">D</div>
+          <div class="agent-meta">
+            <div class="agent-name" id="sidebar-agent-name">Deepika</div>
+            <div class="agent-role" id="sidebar-agent-city">Bengaluru · INR</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          <div>
+            <h1 class="topbar-title" id="topbar-title">Today</h1>
+            <div class="topbar-subtitle" id="topbar-subtitle">Prioritized follow-ups &amp; Meta lead flow</div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" id="global-search" placeholder="Search leads, phones, localities..." aria-label="Search leads" />
+            <div class="search-results" id="search-results" hidden></div>
+          </div>
+
+          <button class="btn btn-ghost btn-sm" id="btn-simulate-lead" title="Test incoming Meta Ad lead">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span class="hide-sm">Simulate Lead</span>
+          </button>
+
+          <button class="icon-btn notif-btn" id="btn-notif-bell" title="Due reminders" aria-label="Due reminders">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-dot" id="notif-dot" hidden></span>
+          </button>
+
+          <button class="btn btn-primary" id="btn-new-lead">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            <span>New Lead</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="view-container" id="view-container" aria-live="polite">
+        <div class="loading-state">Loading Deepika Realities…</div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Slide-over Lead Detail Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="lead-drawer" id="lead-drawer" aria-label="Lead details" hidden></aside>
+
+  <!-- Modal Root -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal-dialog" id="modal-dialog" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <!-- Mobile Bottom Navigation Bar (shown on screens <= 820px) -->
+  <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Mobile navigation">
+    <button class="bnav-item active" data-broute="today" id="bnav-today">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span>Today</span>
+      <span class="bnav-badge" id="mbadge-today" hidden>0</span>
+    </button>
+    <button class="bnav-item" data-broute="pipeline" id="bnav-pipeline">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9.5" y="4" width="5" height="11" rx="1"/><rect x="16" y="4" width="5" height="14" rx="1"/></svg>
+      <span>Leads</span>
+    </button>
+    <button class="bnav-item" data-broute="inbox" id="bnav-inbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      <span>Inbox</span>
+      <span class="bnav-badge bnav-badge-wa" id="mbadge-inbox" hidden>0</span>
+    </button>
+    <button class="bnav-item" data-broute="reminders" id="bnav-reminders">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span>Alerts</span>
+      <span class="bnav-badge" id="mbadge-reminders" hidden>0</span>
+    </button>
+    <button class="bnav-item" id="bnav-more" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <span>More</span>
+    </button>
+  </nav>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

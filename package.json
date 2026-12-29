@@ -1,0 +1,21 @@
+{
+  "name": "deepika-realities-crm",
+  "version": "1.0.0",
+  "description": "Real Estate CRM with Meta Ads (Facebook & Instagram) capture, WhatsApp qualification questionnaire, auto-sorting, and lead follow-up reminders.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "mobile:build": "python3 scripts/build-mobile.py && npx cap sync android",
+    "mobile:apk": "cd android && ./gradlew assembleDebug",
+    "mobile:aab": "cd android && ./gradlew bundleRelease"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^9.2.1"
+  }
+}

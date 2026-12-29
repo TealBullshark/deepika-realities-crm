@@ -1,0 +1,58 @@
+{
+  "name": "Deepika Realities",
+  "short_name": "Deepika Realities",
+  "description": "Deepika Realities real estate CRM connecting Facebook Lead Ads, Instagram DMs, and WhatsApp qualification questionnaires with automatic lead sorting and follow-up reminders.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#18221F",
+  "background_color": "#F5F2EC",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Today's Queue",
+      "short_name": "Today",
+      "url": "/#today",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Leads Pipeline",
+      "short_name": "Pipeline",
+      "url": "/#pipeline",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Unified Inbox",
+      "short_name": "Inbox",
+      "url": "/#inbox",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "WA Questionnaire",
+      "short_name": "Survey",
+      "url": "/#questionnaire",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "appId": "com.deepikarealities.crm",
+  "appName": "Deepika Realities",
+  "webDir": "mobile-www",
+  "android": {
+    "backgroundColor": "#18221F",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
